@@ -10,6 +10,7 @@ Because the LLM was tested only on right-left pairs, the right-left classifier i
 Left-left cosine classifier:
 The left-left classifier performs even better, with an AUC of 0.977 over 2641 pairs, 40 of which are true matches. At its Youden threshold, it found every true match but produced 431 false positives. At the MCC/F1-optimal threshold, it found 67.5% of matches with only 20 false positives. It was more sensitive than the right-left classifier at every threshold we compared and its best MCC (0.62) is well above the right-left best (0.42)
 
+
 | Classifier | Sensitivity | Specificity | Precision | Accuracy |
 |---|---|---|---|---|
 | Left-left, T = 0.0837 (Youden) | 1.000 | 0.834 | 0.085 | 0.837 |
@@ -21,6 +22,7 @@ The left-left classifier performs even better, with an AUC of 0.977 over 2641 pa
 | Right-left, T = 0.386 (min. error) | 0.275 | 0.997 | 0.611 | 0.986 |
 | Right-left, T = 0.5 | 0.100 | 0.999 | 0.667 | 0.986 |
 | LLM, right-left (34-pair subset) | 0 (0/1) | 1.00 (33/33) | NA | 0.971 |
+
 
 These results also show why accuracy alone is misleading for this dataset. This is because only about 1.5% of pairs are true matches; a classifier that always predicts "different" scores around 98.5% on both datasets. For example, the right-left classifier at T=0.5 reaches 98.6% accuracy whilst finding only 10% true matches and the left-left classifier at T=0.5 reaches 98.8% while finding only a quarter. The LLM's 97.1% accuracy has the same effect. Sensitivity, precision and balanced measures such as MCC are therefore much more informative here.
 
