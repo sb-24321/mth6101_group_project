@@ -22,3 +22,14 @@
 | 1_roc_auc.R | Ela | For the left-left and right-left datasets, create the ROC curves, calculates various statistics and creates a relevant plot. | outputs/2_classifier_comparison_outputs/*|
 | 2_best_threshold.R | Sami | Estimates the threshold through different methods. | Console outputs, on what is the best threshold given a method type. |
 
+## code/3_llm_classifier
+
+| File | Author(s) | Description | Outputs |
+| :--|:--|:--| :--|
+| 1_ollama_classifier.R | Jake | Uses a LLM as anothe binary classifer. | outputs/3_ollama_classifier_outputs/ |
+
+## code/4_llm_comparison
+
+| File | Author(s) | Description | Outputs |
+| :--|:--|:--| :--|
+| task_iv_llm_classifier.md | Malaika | Compares the LLM classifier to our own | NA |
