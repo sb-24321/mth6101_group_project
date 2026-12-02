@@ -1,0 +1,10 @@
+TN: 5
+FP: 11
+FN: 0
+TP: 4
+Accuracy: 0.45
+Precision: 0.266666666666667
+Recall: 1
+F1: 0.421052631578947
+Balanced Accuracy: 0.65625
+MCC: 0.288675134594813
