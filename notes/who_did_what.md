@@ -25,7 +25,7 @@
 ## outputs/3_OpenAI_Classifier
 
 | File | Author(s) | Description |
-| :--|:--|:--| :--|
+| :--|:--|:--|
 | answer_key.csv | Jake | Created the subset of photos that will be given to the LLM, ensured that proportions are maintained |
 | classification_results.csv | Jake | The results from the LLM classifier |
 | metrics.csv | Jake | The performance of the LLM classifier.
