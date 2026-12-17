@@ -76,7 +76,7 @@ roc_auc<-function(folder_ll, folder_rl, output_folder = "2_classifier_comparison
          y = performance_data$True_Positive_Rate,
          labels = folder,
          pos = 4,
-         cex = 0.5
+         cex = 0.75
     )
   }
 
