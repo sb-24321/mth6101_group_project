@@ -67,7 +67,7 @@ roc_auc<-function(folder_ll, folder_rl, output_folder = "2_classifier_comparison
                                         folder ,"/classifier_performance.csv")
     )
 
-    points(x = 1- performance_data$False_Positive_Rate,
+    points(x = 1 - performance_data$False_Positive_Rate,
            y = performance_data$True_Positive_Rate,
     )
 
@@ -75,7 +75,7 @@ roc_auc<-function(folder_ll, folder_rl, output_folder = "2_classifier_comparison
          x = 1 - performance_data$False_Positive_Rate,
          y = performance_data$True_Positive_Rate,
          labels = folder,
-         pos = 3,
+         pos = 4,
          cex = 0.5
     )
   }
