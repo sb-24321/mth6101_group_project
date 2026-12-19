@@ -1,0 +1,8 @@
+"Metric","Threshold","Value"
+"MSE",0.386,0.0136312003029156
+"Sensitivity",0,1
+"Specificity",0.578,1
+"Precision",0.578,NA
+"MCC",0.304,NA
+"F1_score",0.304,NA
+"Balanced_Accuracy",0.111,0.880022106881968
