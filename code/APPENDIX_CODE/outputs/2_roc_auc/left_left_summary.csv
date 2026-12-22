@@ -1,2 +1,0 @@
-"mean_threshold","sd_threshold","final_threshold","mean_sensitivity","sd_sensitivity","mean_specificity","sd_specificity","mean_accuracy","sd_accuracy","mean_balanced_accuracy","sd_balanced_accuracy","mean_f1_score","sd_f1_score","mean_mcc","sd_mcc","mean_youden","sd_youden"
-0.115028375977739,0.0394912001981441,0.0837285375043263,0.875,0.125,0.875797283330873,0.0540268643979527,0.875786217563155,0.0513208305599706,0.875398641665436,0.0356145938823653,0.189564527838473,0.0477944608493679,0.278213114271676,0.0276396130257197,0.750797283330873,0.0712291877647305
