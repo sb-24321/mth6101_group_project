@@ -283,92 +283,106 @@ calculate_methods <- function(y_true, y_pred){
   )
 }
 
-best_threshold <- function(orientation){
+# Function to find optimal threshold
+find_optimal_threshold <- function(y_true, similarities,
+                                   method = "Youden") {
 
-  if (orientation == 'LL'){ 
-    data <- read.csv("outputs/1_binary_classifier/left_left_similarities.csv")
-  } else {
-    data <- read.csv("outputs/1_binary_classifier/right_left_similarities.csv")
-  }
+  thresholds <- sort(unique(similarities))
 
-  data <- data %>%
-    dplyr::transmute(Similarity, Y_true)
+  metric_values <- sapply(thresholds, function(threshold) {
 
-  # Get the predicted y values for all thresholds.
-  for (thresh in seq(from = 0, to = 1, by = 0.001)){
-    data[as.character(thresh)] <- as.integer(data$Similarity > thresh)
-  }
+    predictions <- ifelse(similarities >= threshold, 1, 0)
 
-  thresh_values <- colnames(data)[-c(1, 2)]
+    TP <- sum(predictions == 1 & y_true == 1)
+    TN <- sum(predictions == 0 & y_true == 0)
+    FP <- sum(predictions == 1 & y_true == 0)
+    FN <- sum(predictions == 0 & y_true == 1)
 
-  results <- data.frame(
-    Threshold = numeric(),
-    Stats = numeric()
-  )
+    sensitivity <- if (TP + FN > 0) {
+      TP / (TP + FN)
+    } else NA_real_
 
-  for (thresh_value in thresh_values){
-    threshold_stats <- calculate_methods(
-      y_true = data$Y_true,
-      y_pred = data[, thresh_value]
+    specificity <- if (TN + FP > 0) {
+      TN / (TN + FP)
+    } else NA_real_
+
+    precision <- if (TP + FP > 0) {
+      TP / (TP + FP)
+    } else NA_real_
+
+    # MCC
+    # Convert to numeric to prevent integer overflow
+    TP <- as.numeric(TP)
+    TN <- as.numeric(TN)
+    FP <- as.numeric(FP)
+    FN <- as.numeric(FN)
+
+    mcc_denominator <- sqrt(
+                            (TP + FP) * (TP + FN) *
+                              (TN + FP) * (TN + FN)
     )
 
-    results <- rbind(
-      results,
-      data.frame(
-        Threshold = as.numeric(thresh_value),
-        Stats = threshold_stats
-      )
+    mcc <- if (is.finite(mcc_denominator) &&
+               mcc_denominator > 0) {
+
+      (TP * TN - FP * FN) / mcc_denominator
+
+    } else {
+      NA_real_
+    }
+
+    # F1
+    f1 <- if (!is.na(precision) &&
+              !is.na(sensitivity) &&
+              (precision + sensitivity) > 0) {
+      2 * precision * sensitivity /
+        (precision + sensitivity)
+    } else NA_real_
+
+    # Youden's J
+    youden <- if (!is.na(sensitivity) &&
+                  !is.na(specificity)) {
+      sensitivity + specificity - 1
+    } else NA_real_
+
+    switch(
+      toupper(method),
+      "MCC" = mcc,
+      "YOUDEN" = youden,
+      "F1" = f1,
+      stop("Unknown threshold method. Use Youden, MCC or F1.")
     )
+  })
+
+  # Find maximum metric value
+  if (all(is.na(metric_values))) {
+    stop("No valid threshold scores could be calculated.")
   }
 
-  # Extract the best threshold for each metric.
-  best_results <- data.frame(
-    Metric = c(
-      "MSE",
-      "Sensitivity",
-      "Specificity",
-      "Precision",
-      "MCC",
-      "F1_score",
-      "Balanced_Accuracy"
-    ),
-    Threshold = c(
-      results$Threshold[which.min(results$Stats.MSE)],
-      results$Threshold[which.max(results$Stats.Sensitivity)],
-      results$Threshold[which.max(results$Stats.Specificity)],
-      results$Threshold[which.max(results$Stats.Precision)],
-      results$Threshold[which.max(results$Stats.MCC)],
-      results$Threshold[which.max(results$Stats.F1_score)],
-      results$Threshold[which.max(results$Stats.Balanced_Accuracy)]
-    ),
-    Value = c(
-      min(results$Stats.MSE),
-      max(results$Stats.Sensitivity),
-      max(results$Stats.Specificity),
-      max(results$Stats.Precision),
-      max(results$Stats.MCC),
-      max(results$Stats.F1_score),
-      max(results$Stats.Balanced_Accuracy)
-    )
-  )
+  best_index <- which.max(replace(
+    metric_values,
+    is.na(metric_values),
+    -Inf
+  ))
 
-  # Save results to CSV.
-  output_file <- paste0(
-    "outputs/2_roc_auc/best_thresholds_",
-    orientation,
-    ".csv"
-  )
-
-  write.csv(
-    best_results,
-    output_file,
-    row.names = FALSE
-  )
+  return(list(
+    threshold = thresholds[best_index],
+    score = metric_values[best_index]
+  ))
 }
 
 
+# K-fold cross-validation
 k_fold_cross_val <- function(dataset, K = 5,
-                             dataset_name = "dataset") {
+                             dataset_name = "dataset",
+                             threshold_method = "Youden") {
+
+  # Validate method
+  threshold_method <- toupper(threshold_method)
+
+  if (!threshold_method %in% c("YOUDEN", "MCC", "F1")) {
+    stop("threshold_method must be Youden, MCC or F1.")
+  }
 
   # Create stratified folds
   folds <- createFolds(
@@ -398,22 +412,14 @@ k_fold_cross_val <- function(dataset, K = 5,
     train_data <- dataset[-test_idx, ]
     test_data <- dataset[test_idx, ]
 
-    # ROC curve on training data
-    roc_train <- roc(
-      train_data$Y_true,
-      train_data$Similarity,
-      levels = c(0, 1),
-      direction = "<",
-      quiet = TRUE
+    # Find optimal threshold using selected method
+    threshold_result <- find_optimal_threshold(
+      y_true = train_data$Y_true,
+      similarities = train_data$Similarity,
+      method = threshold_method
     )
 
-    # Optimal threshold using Youden's J
-    best_threshold <- as.numeric(coords(
-      roc_train,
-      x = "best",
-      best.method = "youden",
-      ret = "threshold"
-    )[1])
+    best_threshold <- threshold_result$threshold
 
     # Predictions
     predictions <- ifelse(
@@ -457,7 +463,7 @@ k_fold_cross_val <- function(dataset, K = 5,
     f1_score <- if (!is.na(precision) &&
                     !is.na(sensitivity) &&
                     (precision + sensitivity) > 0) {
-      2 * (precision * sensitivity) /
+      2 * precision * sensitivity /
         (precision + sensitivity)
     } else NA_real_
 
@@ -486,8 +492,6 @@ k_fold_cross_val <- function(dataset, K = 5,
     results$f1_score[i] <- f1_score
     results$mcc[i] <- mcc
     results$youden[i] <- youden
-
-
   }
 
   # Mean threshold
@@ -503,53 +507,39 @@ k_fold_cross_val <- function(dataset, K = 5,
   )
 
   # Mean performance
+  metric_columns <- c(
+    "sensitivity",
+    "specificity",
+    "accuracy",
+    "balanced_accuracy",
+    "f1_score",
+    "mcc",
+    "youden"
+  )
+
   mean_performance <- colMeans(
-    results[, c(
-      "sensitivity",
-      "specificity",
-      "accuracy",
-      "balanced_accuracy",
-      "f1_score",
-      "mcc",
-      "youden"
-    )],
+    results[, metric_columns],
     na.rm = TRUE
   )
 
   # Standard deviation of performance
   sd_performance <- sapply(
-    results[, c(
-      "sensitivity",
-      "specificity",
-      "accuracy",
-      "balanced_accuracy",
-      "f1_score",
-      "mcc",
-      "youden"
-    )],
+    results[, metric_columns],
     sd,
     na.rm = TRUE
   )
 
   # Final threshold using complete dataset
-  roc_final <- roc(
-    dataset$Y_true,
-    dataset$Similarity,
-    levels = c(0, 1),
-    direction = "<",
-    quiet = TRUE
+  final_threshold_result <- find_optimal_threshold(
+    y_true = dataset$Y_true,
+    similarities = dataset$Similarity,
+    method = threshold_method
   )
 
-  final_threshold <- as.numeric(coords(
-    roc_final,
-    x = "best",
-    best.method = "youden",
-    ret = "threshold"
-  )[1])
-
+  final_threshold <- final_threshold_result$threshold
 
   # Create output directory
-  folder_path <- "./outputs/2_roc_auc"
+  folder_path <- "./outputs/2_roc_auc/k_fold_cross_validation"
 
   dir.create(
     folder_path,
@@ -562,13 +552,15 @@ k_fold_cross_val <- function(dataset, K = 5,
     results,
     file.path(
       folder_path,
-      paste0(dataset_name, "_fold_results.csv")
+      paste0(dataset_name, "_", threshold_method, "_fold_results.csv")
     ),
     row.names = FALSE
   )
 
   # Summary results
   summary_results <- data.frame(
+    threshold_method = threshold_method,
+
     mean_threshold = mean_threshold,
     sd_threshold = sd_threshold,
     final_threshold = final_threshold,
@@ -600,7 +592,7 @@ k_fold_cross_val <- function(dataset, K = 5,
     summary_results,
     file.path(
       folder_path,
-      paste0(dataset_name, "_summary.csv")
+      paste0(dataset_name, "_", threshold_method, "_summary.csv")
     ),
     row.names = FALSE
   )
@@ -793,7 +785,6 @@ classifier_comparisons <- function(){
                                                            F1_score   = 2*((precision * recall)/(precision + recall)),
                                                            Accuracy   = (TP + TN)/(P + N),
                                                            Error_rate = (FP + FN)/(P + N)
-
                                                            ))
 
   }
@@ -1187,8 +1178,8 @@ clustering <- function() {
 
 main <- function(){
   # TASK 1
-  similarities("left", "left")
-  similarities("right", "left")
+  #similarities("left", "left")
+  #similarities("right", "left")
 
   # Using the similarity values, we can now test against different thresholds. 
   LL_sim <- read.csv("outputs/1_binary_classifier/left_left_similarities.csv")
@@ -1211,8 +1202,32 @@ main <- function(){
   best_threshold('LL')
   best_threshold('RL')
 
-  k_fold_cross_val(LL_sim, dataset_name = 'left_left')
-  k_fold_cross_val(RL_sim, dataset_name = 'right_left')
+  # Youden's J
+  print("Testing Youden")
+  k_fold_cross_val(
+                   dataset = LL_sim,
+                   K = 5,
+                   dataset_name = "LL",
+                   threshold_method = "Youden"
+  )
+
+  # MCC
+  print("Testing MCC")
+  k_fold_cross_val(
+                   dataset = LL_sim,
+                   K = 5,
+                   dataset_name = "LL",
+                   threshold_method = "MCC"
+  )
+
+  # F1
+  print("Testing F1")
+  k_fold_cross_val(
+                   dataset = LL_sim,
+                   K = 5,
+                   dataset_name = "LL",
+                   threshold_method = "F1"
+  )
 
   # TASK 4
   classifier_comparisons()
