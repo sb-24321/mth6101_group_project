@@ -1,0 +1,2 @@
+"Number_of_Photographs","Number_of_Identities","Clusters_40_Purity","Clusters_40_ARI","Number_of_Clusters_05","Clusters_05_Purity","Clusters_05_ARI","Correctly_Grouped_Turtles","Separated_Turtles","Correctly_Grouped_Pairs","Incorrectly_Grouped_Pairs","Pair_Precision","Pair_Recall"
+80,40,0.8,0.546597430992074,70,0.9875,0.356743002544529,26,14,9,1,0.9,0.225
