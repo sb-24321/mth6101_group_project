@@ -107,14 +107,15 @@ similarities <- function(orientation_1, orientation_2) {
 
 }
 
-classify <- function(data, threshold){
+classify <- function(data, threshold, threshold_identifier){
   data$Y_pred <- ifelse(data$Similarity > threshold, 1, 0)
   data$Y_true <- ifelse(data$Turtle_1 == data$Turtle_2, 1, 0)
   classified <- data[, c("Y_true", "Y_pred")]
 
   # Save the results to a CSV file
   filepath <- paste0("outputs/1_binary_classifier/", 
-                     data$Orientation_1[1], 
+                     threshold_identifier,
+                     "_", data$Orientation_1[1], 
                      "_", data$Orientation_2[1],
                      "_threshold_", threshold)
   filename <- paste0("/predicted.csv")
@@ -164,21 +165,6 @@ classify <- function(data, threshold){
   dir.create(filepath, showWarnings = FALSE, recursive = TRUE)
   write.csv(performance_details, paste0(filepath, filename), row.names = FALSE)
 }
-
-
-cat("\n\nStarted calculating similarities\n")
-#similarities("left", "left")
-#similarities("right", "left")
-cat("Finished calculating similarities\n\n")
-
-#' Using the similarity values, we can now test against different thresholds. 
-LL_sim <- read.csv("outputs/1_binary_classifier/left_left_similarities.csv")
-RL_sim <- read.csv("outputs/1_binary_classifier/right_left_similarities.csv")
-
-cat("Testing with a default threshold of 0.5\n")
-#classify(data = LL_sim, threshold = 0.5)
-#classify(data = RL_sim, threshold = 0.5)
-cat("Tested a default threshold of 0.5\n\n")
 
 ##########################################################################################
 # 2. Classifer Comparison and Optimising Threshold 
@@ -376,15 +362,7 @@ best_threshold <- function(orientation){
     output_file,
     row.names = FALSE
   )
-
-  print(best_results)
-
 }
-
-# roc_auc()
-# best_threshold('LL')
-# best_threshold('RL')
-
 
 ##########################################################################################
 # 3. OpenAI Classifier Results
@@ -585,7 +563,6 @@ classifier_comparisons <- function(){
 
 }
 
-classifier_comparisons()
 
 
 ##########################################################################################
@@ -683,9 +660,6 @@ clustering <- function() {
     right_features$identity,
     right_features$cluster
   )
-
-  cat("Cluster purity:", cluster_purity, "\n")
-  cat("Adjusted Rand Index:", adjusted_rand_index, "\n")
 
   # Save dendrogram with 40 clusters
   png(
@@ -895,9 +869,7 @@ clustering <- function() {
     row.names = FALSE
   )
 
-  # ------------------------------------------------
-  # 7. PAIR PRECISION AND RECALL
-  # ------------------------------------------------
+  # Pair precision and recall
 
   pair_correct <- sapply(double_clusters, function(cl) {
 
@@ -968,4 +940,38 @@ clustering <- function() {
 
 }
 
-clustering()
+
+main <- function(){
+  # TASK 1
+  similarities("left", "left")
+  similarities("right", "left")
+
+  # Using the similarity values, we can now test against different thresholds. 
+  LL_sim <- read.csv("outputs/1_binary_classifier/left_left_similarities.csv")
+  RL_sim <- read.csv("outputs/1_binary_classifier/right_left_similarities.csv")
+  
+  # Basic threshold
+  classify(data = LL_sim, threshold = 0.5, threshold_identifier = "default")
+  classify(data = RL_sim, threshold = 0.5, threshold_identifier = "default")
+  
+  # Thresholds calculated from Youdens J Statistic.
+  classify(data = LL_sim, threshold = 0.0837, threshold_identifier = "Youden")
+  classify(data = RL_sim, threshold = 0.111, threshold_identifier = "Youden")
+  
+  # Thresholds calculated from maximising MCC
+  classify(data = LL_sim, threshold = 0.315, threshold_identifier = "MCC")
+  classify(data = RL_sim, threshold = 0.304, threshold_identifier = "MCC")
+
+  # TASK 2
+  roc_auc()
+  best_threshold('LL')
+  best_threshold('RL')
+
+  # TASK 4
+  classifier_comparisons()
+
+  # TASK 5
+  clustering()
+}
+
+main()
