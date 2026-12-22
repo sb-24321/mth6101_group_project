@@ -1203,7 +1203,6 @@ main <- function(){
   best_threshold('RL')
 
   # Youden's J
-  print("Testing Youden")
   k_fold_cross_val(
                    dataset = LL_sim,
                    K = 5,
@@ -1211,8 +1210,17 @@ main <- function(){
                    threshold_method = "Youden"
   )
 
+
+  # Youden's J
+  k_fold_cross_val(
+                   dataset = RL_sim,
+                   K = 5,
+                   dataset_name = "RL",
+                   threshold_method = "Youden"
+  )
+
+
   # MCC
-  print("Testing MCC")
   k_fold_cross_val(
                    dataset = LL_sim,
                    K = 5,
@@ -1220,14 +1228,32 @@ main <- function(){
                    threshold_method = "MCC"
   )
 
+  # MCC
+  k_fold_cross_val(
+                   dataset = RL_sim,
+                   K = 5,
+                   dataset_name = "RL",
+                   threshold_method = "MCC"
+  )
+
+
   # F1
-  print("Testing F1")
   k_fold_cross_val(
                    dataset = LL_sim,
                    K = 5,
                    dataset_name = "LL",
                    threshold_method = "F1"
   )
+
+
+  # F1
+  k_fold_cross_val(
+                   dataset = RL_sim,
+                   K = 5,
+                   dataset_name = "RL",
+                   threshold_method = "F1"
+  )
+
 
   # TASK 4
   classifier_comparisons()
