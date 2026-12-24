@@ -21,6 +21,7 @@
 | 0_main.R | Ela, Sami | Integrates all main subtasks performed this week into a singular function | NA |
 | 1_roc_auc.R | Ela | For the left-left and right-left datasets, create the ROC curves, calculates various statistics and creates a relevant plot. | outputs/2_classifier_comparison_outputs/*|
 | 2_best_threshold.R | Sami | Estimates the threshold through different methods. | Console outputs, on what is the best threshold given a method type. |
+| 3_k_fold_cross_val.R | Sami | Estimates the threshold using k fold cross validation. | outputs/2_classifier_comparison_outputs/ |
 
 ## outputs/3_OpenAI_Classifier
 
@@ -36,3 +37,13 @@
 | :--|:--|:--| :--|
 | 1_classify_sample.R | Sami | Took the findings from 'outputs/3_OpenAI_Classifer/classification_results.csv' and created a table containing the true Y values and the predicted Y values for the LLM classifier as well as our own  | outputs/4_classifier_comparison/comparions.csv |
 | 2_classifier_metrics.R | Sami | Created the statistics from the findings in `1_classify_sample.R`  | outputs/4_classifier_comparison/compare_performance.csv |
+
+## code/5_clustering
+| File | Author(s) | Description | Outputs |
+| :--|:--|:--| :--|
+| task_5.R | Misaki | Creates a distance matrix, plots the dendrogram and applies appropriate cuts to obtain clusters | Console outputs |
+
+## code/APPENDIX_CODE
+| File | Author(s) | Description | Outputs |
+| :--|:--|:--| :--|
+| appendix_code.R | Sami | Culminated all code into one file that reproduces all results into new `outputs` folder | code/APPENDIX_CODE/outputs |
